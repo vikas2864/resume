@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>premium resume · half lock (light)</title>
+  <style>
+    /* reset & modern base – light theme */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(145deg, #f8faff 0%, #edf2f9 100%);
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      position: relative;
+    }
+
+    /* subtle ambient noise */
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle at 70% 20%, rgba(0, 112, 243, 0.02) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #1e3c5f, #2b5b8b, #1f4a7a);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 1.4rem;
+      text-shadow: 0 2px 8px rgba(0, 80, 150, 0.1);
+      position: relative;
+      z-index: 5;
+    }
+
+    /* card that holds the pdf viewer */
+    .viewer {
+      width: 100%;
+      max-width: 1000px;
+      height: 38vh;            /* shows approx half of a standard resume */
+      border-radius: 2rem;
+      overflow: hidden;
+      box-shadow: 0 25px 40px -18px rgba(0, 35, 70, 0.25), 0 10px 20px -10px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(255, 255, 255, 0.8) inset, 0 0 0 1px rgba(0, 110, 230, 0.15);
+      transition: height 0.6s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.4s ease;
+      background: #ffffff;  /* fallback while pdf loads */
+      position: relative;
+      z-index: 10;
+    }
+
+    /* full unlocked state – more prominent shadow, blue border */
+    .viewer.full {
+      height: 82vh;            /* reveals entire document */
+      box-shadow: 0 35px 55px -15px rgba(0, 70, 150, 0.3), 0 0 0 2px #2b7eef, 0 0 0 4px rgba(43, 126, 239, 0.1);
+    }
+
+    /* initially block all interactions with the PDF – no scroll, no click */
+    .viewer iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: white;
+      display: block;
+      pointer-events: none;     /* 🔒 LOCKED: user cannot scroll or interact */
+    }
+
+    /* when full, allow normal interaction */
+    .viewer.full iframe {
+      pointer-events: auto;      /* 🔓 UNLOCKED: full access */
+    }
+
+    /* stylish button group */
+    .button-wrapper {
+      margin-top: 2rem;
+      display: flex;
+      gap: 1.2rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      position: relative;
+      z-index: 15;
+    }
+
+    .btn {
+      padding: 0.9rem 2.2rem;
+      border-radius: 3rem;
+      font-weight: 600;
+      font-size: 1.2rem;
+      letter-spacing: 0.3px;
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(43, 126, 239, 0.25);
+      color: #1a344d;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 8px 20px rgba(0, 40, 80, 0.1);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .btn-primary {
+      background: linear-gradient(125deg, #ffffff, #f2f8ff);
+      border: 1px solid #2b7eef;
+      color: #13508a;
+      box-shadow: 0 5px 15px rgba(0, 90, 180, 0.15), 0 0 0 1px #ffffff80 inset;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(125deg, #ffffff, #e5f0ff);
+      border-color: #4690f0;
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 15px 25px -5px rgba(0, 80, 160, 0.2), 0 0 12px #2b7eef80;
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn:disabled, .btn.unlocked {
+      background: #e7f0fd;
+      border-color: #2b7eef;
+      color: #13508a;
+      box-shadow: 0 0 0 2px #2b7eef20, 0 5px 15px rgba(0, 90, 180, 0.1);
+      cursor: default;
+      opacity: 0.9;
+      transform: none;
+      pointer-events: none;
+    }
+
+    .btn i { font-style: normal; font-size: 1.3rem; }
+
+    /* hint badge inside viewer – shows "locked" message */
+    .badge-inside {
+      position: absolute;
+      bottom: 1rem;
+      right: 1rem;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(8px);
+      color: #13508a;
+      padding: 0.4rem 1.2rem;
+      border-radius: 40px;
+      font-size: 0.8rem;
+      border: 1px solid #2b7eef;
+      font-weight: 500;
+      transition: opacity 0.4s, transform 0.3s;
+      box-shadow: 0 4px 12px rgba(0, 35, 70, 0.15);
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    .viewer.full .badge-inside {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    /* download button style */
+    .download-btn {
+      background: rgba(245, 250, 255, 0.8);
+      border-color: #648bb0;
+      color: #1e3b5a;
+    }
+
+    .download-btn:hover {
+      background: #e1efff;
+      border-color: #2b7eef;
+      color: #0f3552;
+    }
+
+    /* responsive tweaks */
+    @media (max-width: 600px) {
+      h1 { font-size: 1.8rem; }
+      .viewer { height: 32vh; }
+      .viewer.full { height: 70vh; }
+      .btn { padding: 0.7rem 1.6rem; font-size: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <h1>🔒 half · résumé · fully locked</h1>
+
+  <!-- main viewer container (half visible + interaction disabled) -->
+  <div class="viewer" id="resumeViewer">
+    <!-- PDF iframe – replace src with your file name (pdf) -->
+    <iframe src="vikas_resume(TCS)...pdf" title="Resume PDF"></iframe>
+    <!-- floating badge indicates locked state -->
+    <div class="badge-inside" id="hintBadge">⛔ scroll locked · preview only</div>
+  </div>
+
+  <!-- action buttons -->
+  <div class="button-wrapper">
+    <!-- primary unlock button -->
+    <button class="btn btn-primary" id="unlockBtn">
+      <i>🔓</i> <span>unlock full resume</span>
+    </button>
+    
+    <!-- download button (static) -->
+    <a class="btn download-btn" href="vikas_resume(TCS)...pdf" download>
+      <i>⬇️</i> download pdf
+    </a>
+  </div>
+
+  <script>
+    (function() {
+      const viewer = document.getElementById('resumeViewer');
+      const unlockBtn = document.getElementById('unlockBtn');
+      const hintBadge = document.getElementById('hintBadge'); 
+
+      function unlockResume() {
+        if (viewer.classList.contains('full')) return; // already unlocked
+
+        // add full class → expands height, enables pointer events on iframe
+        viewer.classList.add('full');
+
+        // update button to look "unlocked" and disable it
+        unlockBtn.classList.add('unlocked');
+        unlockBtn.disabled = true;
+        unlockBtn.innerHTML = '<i>🔓</i> <span>fully unlocked</span>';
+
+        // update badge text (though it will fade out via CSS)
+        if (hintBadge) {
+          hintBadge.textContent = '✓ full access';
+        }
+
+        // optional announcement for screen readers
+        const announcement = document.createElement('div');
+        announcement.setAttribute('aria-live', 'polite');
+        announcement.style.position = 'absolute';
+        announcement.style.opacity = '0';
+        announcement.textContent = 'Resume now fully visible and scrollable';
+        document.body.appendChild(announcement);
+        setTimeout(() => announcement.remove(), 1000);
+      }
+
+      unlockBtn.addEventListener('click', unlockResume);
+    })();
+  </script>
+
+  <!-- small note to replace with your pdf file -->
+  <div style="margin-top: 1.2rem; font-size: 0.8rem; color: #54718b; border-top: 1px dashed #bdd3e8; padding-top: 1rem; text-align: center; max-width: 700px;">
+    <code style="background:#e3ecf3; padding:2px 6px; border-radius:12px;"><br> initially the PDF is <strong>half-visible and completely non‑interactive</strong> – press unlock to expand and enable scrolling.
+  </div>
+</body>
+</html>
